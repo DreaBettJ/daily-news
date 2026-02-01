@@ -9,12 +9,20 @@ from bs4 import BeautifulSoup
 from datetime import datetime
 import json
 import sys
-sys.path.insert(0, '/home/lijiang/.openclaw/workspace/skills/mailer/scripts')
-import send_email
+import os
+from pathlib import Path
+
+# 尝试导入邮件模块
+try:
+    sys.path.insert(0, str(Path(__file__).parent / ".." / "skills" / "mailer" / "scripts"))
+    import send_email
+    EMAIL_MODULE = True
+except:
+    EMAIL_MODULE = False
 
 # 配置
 CCTV_NEWS_URL = "https://news.cctv.com/tech/mobile/"
-OUTPUT_FILE = "/home/lijiang/.openclaw/workspace/daily-news/report.md"
+OUTPUT_FILE = Path(__file__).parent / "report.md"
 RECENT_DAYS = 1  # 只抓取最近1天的新闻
 
 
@@ -143,13 +151,17 @@ def main():
     today = datetime.now().strftime("%Y年%m月%d日")
     subject = f"央视新闻每日汇总 - {today}"
     
-    try:
-        # 简化为纯文本发送
-        text_report = report.replace('# ', '').replace('## ', '').replace('### ', '- ')
-        send_email.sendEmail(subject, text_report)
-        print("邮件已发送!")
-    except Exception as e:
-        print(f"邮件发送失败: {e}")
+    if EMAIL_MODULE:
+        try:
+            text_report = report.replace('# ', '').replace('## ', '').replace('### ', '- ')
+            send_email.sendEmail(subject, text_report)
+            print("邮件已发送!")
+        except Exception as e:
+            print(f"邮件发送失败: {e}")
+            print("请检查 SMTP 配置")
+    else:
+        print("邮件模块未加载，将保存报告到本地")
+        print(f"报告位置: {OUTPUT_FILE}")
 
 
 if __name__ == "__main__":
